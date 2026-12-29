@@ -16,6 +16,13 @@
         <span class="hud-level">LEVEL 1</span>
         <span class="hud-room">Botanical Training Room</span>
         <span id="hud-circuit" class="hud-level">0/2 Active</span>
+        <div class="contamination-wrap" title="Spore Contamination">
+          <span class="contamination-label">Spore</span>
+          <div class="contamination-bar">
+            <div id="contamination-fill"></div>
+          </div>
+          <span id="contamination-pct">0%</span>
+        </div>
       </div>
       <div class="hud-controls">
         <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</span>
@@ -23,6 +30,9 @@
         <span><kbd>E</kbd> Switch</span>
       </div>
     </div>
+
+    <!-- Contamination Warning -->
+    <div id="spore-warning" class="hidden">⚠ Spore Contamination Rising!</div>
 
     <!-- Success Banner (shown when circuit is aligned) -->
     <div id="success-banner" class="hidden">

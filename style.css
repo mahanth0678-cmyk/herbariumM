@@ -71,6 +71,62 @@ body {
   color: #e2efe5;
 }
 
+.contamination-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(168, 220, 182, 0.25);
+  font-size: 12px;
+}
+
+.contamination-label {
+  color: #f7b2d9;
+  font-weight: 600;
+}
+
+.contamination-bar {
+  width: 64px;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+#contamination-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #f59ec9, #e8488a);
+  transition: width 0.12s ease;
+}
+
+#contamination-pct {
+  min-width: 30px;
+  color: #f7d6e8;
+  font-variant-numeric: tabular-nums;
+}
+
+#spore-warning {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(95, 20, 56, 0.88);
+  border: 1px solid rgba(247, 178, 217, 0.6);
+  color: #ffe3f1;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+#spore-warning.hidden {
+  opacity: 0;
+}
+
 .hud-controls {
   display: flex;
   gap: 14px;

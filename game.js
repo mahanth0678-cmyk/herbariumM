@@ -5,6 +5,9 @@ const titleScreen = document.getElementById("title-screen");
 const startBtn = document.getElementById("start-btn");
 const hud = document.getElementById("hud");
 const hudCircuit = document.getElementById("hud-circuit");
+const contaminationFill = document.getElementById("contamination-fill");
+const contaminationPct = document.getElementById("contamination-pct");
+const sporeWarning = document.getElementById("spore-warning");
 const successBanner = document.getElementById("success-banner");
 const levelCompleteScreen = document.getElementById("level-complete");
 const replayBtn = document.getElementById("replay-btn");
@@ -17,6 +20,8 @@ const FLOOR_Y = HEIGHT - 56;
 let gameStarted = false;
 let levelCompleted = false;
 let animTime = 0;
+let contamination = 0;
+let sporeWarningTimer = 0;
 
 // Checkpoint & respawn state
 const checkpoint = {
@@ -200,12 +205,22 @@ function spawnCrumbleDebris(x, y, w, count = 8) {
   }
 }
 
+function updateContaminationUI() {
+  const pct = Math.min(100, Math.round(contamination));
+  contaminationFill.style.width = `${pct}%`;
+  contaminationPct.textContent = `${pct}%`;
+  sporeWarning.classList.toggle("hidden", sporeWarningTimer <= 0);
+}
+
 function respawnPlayer() {
   player.x = respawnPoint.x;
   player.y = respawnPoint.y;
   player.vx = 0;
   player.vy = 0;
   player.onGround = false;
+  contamination = 0;
+  sporeWarningTimer = 0;
+  updateContaminationUI();
 }
 
 function resetLevel() {
@@ -468,6 +483,26 @@ function update() {
     checkpoint.activated = true;
     respawnPoint = { x: checkpoint.x - player.w / 2, y: checkpoint.y - player.h };
   }
+
+  // Spore collision detection & contamination meter
+  let hittingSpore = false;
+  for (const s of spores) {
+    if (Math.hypot(px - s.x, py - s.y) < s.r + 14) {
+      hittingSpore = true;
+      break;
+    }
+  }
+  if (hittingSpore) {
+    contamination = Math.min(100, contamination + 0.85);
+    sporeWarningTimer = 1.2;
+    if (contamination >= 100) {
+      respawnPlayer();
+    }
+  } else {
+    contamination = Math.max(0, contamination - 0.12);
+    if (sporeWarningTimer > 0) sporeWarningTimer = Math.max(0, sporeWarningTimer - dt);
+  }
+  updateContaminationUI();
 
   // Level completion check (requires rotor synchronized + stepping into exit portal)
   if (
