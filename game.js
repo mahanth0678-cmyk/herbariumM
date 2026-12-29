@@ -72,6 +72,31 @@ const platforms = [
     dx: 0,
     dy: 0,
   },
+  // Unstable floor tiles (2-second countdown when stepped on)
+  {
+    x: 545,
+    y: 380,
+    w: 80,
+    h: 16,
+    type: "unstable",
+    state: "idle", // "idle" | "counting" | "fallen"
+    timer: 2.0,
+    respawnTimer: 0,
+    dx: 0,
+    dy: 0,
+  },
+  {
+    x: 635,
+    y: 380,
+    w: 80,
+    h: 16,
+    type: "unstable",
+    state: "idle",
+    timer: 2.0,
+    respawnTimer: 0,
+    dx: 0,
+    dy: 0,
+  },
 ];
 
 // Pressed Flora Commutator Switches & their electrical conduit paths
@@ -228,15 +253,32 @@ function update() {
 
   successBanner.classList.toggle("hidden", !rotor.synchronized);
 
-  // Update moving platforms
+  // Update moving platforms & unstable floor tiles
+  const dt = 1 / 60;
   for (const p of platforms) {
-    if (p.type !== "moving") continue;
-    const prevX = p.x;
-    const prevY = p.y;
-    p.x = p.baseX + Math.sin(animTime * p.speed + p.phase) * p.rangeX;
-    p.y = p.baseY + Math.sin(animTime * p.speed + p.phase) * p.rangeY;
-    p.dx = p.x - prevX;
-    p.dy = p.y - prevY;
+    if (p.type === "moving") {
+      const prevX = p.x;
+      const prevY = p.y;
+      p.x = p.baseX + Math.sin(animTime * p.speed + p.phase) * p.rangeX;
+      p.y = p.baseY + Math.sin(animTime * p.speed + p.phase) * p.rangeY;
+      p.dx = p.x - prevX;
+      p.dy = p.y - prevY;
+    } else if (p.type === "unstable") {
+      if (p.state === "counting") {
+        p.timer -= dt;
+        if (p.timer <= 0) {
+          p.state = "fallen";
+          p.timer = 0;
+          p.respawnTimer = 3.5;
+        }
+      } else if (p.state === "fallen") {
+        p.respawnTimer -= dt;
+        if (p.respawnTimer <= 0) {
+          p.state = "idle";
+          p.timer = 2.0;
+        }
+      }
+    }
   }
 
   if (!gameStarted) return;
@@ -292,6 +334,7 @@ function update() {
   player.onGround = false;
 
   for (const p of platforms) {
+    if (p.type === "unstable" && p.state === "fallen") continue;
     const withinX = player.x + player.w > p.x + 4 && player.x < p.x + p.w - 4;
     if (!withinX) continue;
 
@@ -301,6 +344,11 @@ function update() {
       player.onGround = true;
       // Carry player with moving platform
       player.x += p.dx;
+      // Start 2-second countdown when stepping onto an unstable floor tile
+      if (p.type === "unstable" && p.state === "idle") {
+        p.state = "counting";
+        p.timer = 2.0;
+      }
     }
   }
 
@@ -419,6 +467,29 @@ function drawPlatforms() {
       ctx.strokeStyle = "rgba(195, 245, 205, 0.5)";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(p.x, p.y, p.w, p.h);
+    } else if (p.type === "unstable") {
+      if (p.state === "fallen") {
+        // Faint outline while collapsed
+        ctx.strokeStyle = "rgba(235, 130, 110, 0.25)";
+        ctx.setLineDash([4, 4]);
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+        ctx.setLineDash([]);
+        continue;
+      }
+
+      const shakeX = p.state === "counting" ? Math.sin(animTime * 45) * 2.5 : 0;
+      ctx.fillStyle = p.state === "counting" ? "#6b3830" : "#4a3f35";
+      ctx.fillRect(p.x + shakeX, p.y, p.w, p.h);
+
+      ctx.fillStyle = p.state === "counting" ? "#f28b66" : "#d8a86e";
+      ctx.fillRect(p.x + shakeX, p.y, p.w, 4);
+
+      if (p.state === "counting") {
+        ctx.fillStyle = "#ffe6d6";
+        ctx.font = "700 11px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${p.timer.toFixed(1)}s`, p.x + p.w / 2 + shakeX, p.y - 6);
+      }
     } else {
       // Wrought-iron botanical platform
       ctx.fillStyle = "#223b30";
