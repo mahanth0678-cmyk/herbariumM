@@ -9,6 +9,7 @@ const contaminationFill = document.getElementById("contamination-fill");
 const contaminationPct = document.getElementById("contamination-pct");
 const sporeWarning = document.getElementById("spore-warning");
 const successBanner = document.getElementById("success-banner");
+const successText = document.getElementById("success-text");
 const levelCompleteScreen = document.getElementById("level-complete");
 const replayBtn = document.getElementById("replay-btn");
 
@@ -22,6 +23,8 @@ let levelCompleted = false;
 let animTime = 0;
 let contamination = 0;
 let sporeWarningTimer = 0;
+let powerCharge = 0;
+let powerRestored = false;
 
 // Checkpoint & respawn state
 const checkpoint = {
@@ -269,6 +272,8 @@ function resetLevel() {
     r.synchronized = false;
     r.connected = false;
   }
+  powerCharge = 0;
+  powerRestored = false;
   hudCircuit.textContent = `0/${commutators.length} Active`;
   successBanner.classList.add("hidden");
   respawnPlayer();
@@ -382,13 +387,30 @@ function update() {
   }
 
   const allRotorsSynced = rotors.every((r) => r.synchronized);
-  if (allRotorsSynced) {
-    hudCircuit.textContent = "Synchronized";
-  } else if (!allCommutatorsActive) {
-    const activeCount = commutators.filter((c) => c.active).length;
-    hudCircuit.textContent = `${activeCount}/${commutators.length} Active`;
+  if (allRotorsSynced && !powerRestored) {
+    powerCharge = Math.min(100, powerCharge + 0.55);
+    if (powerCharge >= 100) {
+      powerRestored = true;
+    }
+  } else if (!allRotorsSynced && !powerRestored) {
+    powerCharge = Math.max(0, powerCharge - 0.35);
   }
-  successBanner.classList.toggle("hidden", !allRotorsSynced);
+
+  if (powerRestored) {
+    hudCircuit.textContent = "Power Restored";
+    successText.textContent = "Power Restored (100%)! Enter the Conservatory Exit Portal.";
+    successBanner.classList.remove("hidden");
+  } else if (allRotorsSynced) {
+    hudCircuit.textContent = `Restoring ${Math.round(powerCharge)}%`;
+    successText.textContent = `Maintaining Direct Current... ${Math.round(powerCharge)}%`;
+    successBanner.classList.remove("hidden");
+  } else {
+    if (!allCommutatorsActive) {
+      const activeCount = commutators.filter((c) => c.active).length;
+      hudCircuit.textContent = `${activeCount}/${commutators.length} Active`;
+    }
+    successBanner.classList.add("hidden");
+  }
 
   // Update moving spore-drift contamination
   for (const s of spores) {
@@ -556,9 +578,9 @@ function update() {
   }
   updateContaminationUI();
 
-  // Level completion check (requires all rotors synchronized + stepping into exit portal)
+  // Level completion check (requires power restored + stepping into exit portal)
   if (
-    rotors.every((r) => r.synchronized) &&
+    powerRestored &&
     px > exitPortal.x - exitPortal.w / 2 &&
     px < exitPortal.x + exitPortal.w / 2 &&
     py > exitPortal.y - exitPortal.h &&
@@ -995,7 +1017,7 @@ function drawCheckpointAndPortal() {
   // Conservatory Exit Portal
   ctx.save();
   ctx.translate(exitPortal.x, exitPortal.y);
-  const open = rotors.every((r) => r.synchronized);
+  const open = powerRestored;
   ctx.strokeStyle = open ? "#a8ff9e" : "#4b6959";
   ctx.lineWidth = 3;
   ctx.beginPath();
