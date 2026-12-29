@@ -133,8 +133,9 @@ kbd {
   box-shadow: 0 0 10px #a8ff9e;
 }
 
-/* Title Screen */
-#title-screen {
+/* Title Screen & Level Complete */
+#title-screen,
+#level-complete {
   position: absolute;
   inset: 0;
   display: flex;
@@ -145,7 +146,8 @@ kbd {
   transition: opacity 0.45s ease, visibility 0.45s ease;
 }
 
-#title-screen.hidden {
+#title-screen.hidden,
+#level-complete.hidden {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -193,7 +195,8 @@ kbd {
   margin-bottom: 26px;
 }
 
-#start-btn {
+#start-btn,
+#replay-btn {
   appearance: none;
   border: none;
   cursor: pointer;

@@ -6,6 +6,8 @@ const startBtn = document.getElementById("start-btn");
 const hud = document.getElementById("hud");
 const hudCircuit = document.getElementById("hud-circuit");
 const successBanner = document.getElementById("success-banner");
+const levelCompleteScreen = document.getElementById("level-complete");
+const replayBtn = document.getElementById("replay-btn");
 
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
@@ -13,7 +15,24 @@ const GRAVITY = 0.58;
 const FLOOR_Y = HEIGHT - 56;
 
 let gameStarted = false;
+let levelCompleted = false;
 let animTime = 0;
+
+// Checkpoint & respawn state
+const checkpoint = {
+  x: 800,
+  y: 380,
+  activated: false,
+};
+let respawnPoint = { x: 72, y: FLOOR_Y - 46 };
+
+// Conservatory Exit Portal (unlocks when rotor is synchronized)
+const exitPortal = {
+  x: 875,
+  y: 380,
+  w: 36,
+  h: 56,
+};
 
 // Input state
 const keys = {
@@ -173,12 +192,27 @@ function spawnCrumbleDebris(x, y, w, count = 8) {
 }
 
 function respawnPlayer() {
-  player.x = 72;
-  player.y = FLOOR_Y - player.h;
+  player.x = respawnPoint.x;
+  player.y = respawnPoint.y;
   player.vx = 0;
   player.vy = 0;
   player.onGround = false;
 }
+
+function resetLevel() {
+  levelCompleted = false;
+  levelCompleteScreen.classList.add("hidden");
+  checkpoint.activated = false;
+  respawnPoint = { x: 72, y: FLOOR_Y - player.h };
+  for (const c of commutators) c.active = false;
+  rotor.synchronized = false;
+  rotor.connected = false;
+  hudCircuit.textContent = `0/${commutators.length} Active`;
+  successBanner.classList.add("hidden");
+  respawnPlayer();
+}
+
+replayBtn.addEventListener("click", resetLevel);
 // Player character
 const player = {
   x: 72,
@@ -333,7 +367,7 @@ function update() {
     }
   }
 
-  if (!gameStarted) return;
+  if (!gameStarted || levelCompleted) return;
 
   // Horizontal movement (left & right)
   if (keys.left && !keys.right) {
@@ -408,6 +442,26 @@ function update() {
     player.walkCycle += 0.22;
   } else {
     player.walkCycle = 0;
+  }
+
+  // Checkpoint activation
+  const px = player.x + player.w / 2;
+  const py = player.y + player.h / 2;
+  if (!checkpoint.activated && Math.hypot(px - checkpoint.x, py - (checkpoint.y - 20)) < 36) {
+    checkpoint.activated = true;
+    respawnPoint = { x: checkpoint.x - player.w / 2, y: checkpoint.y - player.h };
+  }
+
+  // Level completion check (requires rotor synchronized + stepping into exit portal)
+  if (
+    rotor.synchronized &&
+    px > exitPortal.x - exitPortal.w / 2 &&
+    px < exitPortal.x + exitPortal.w / 2 &&
+    py > exitPortal.y - exitPortal.h &&
+    py < exitPortal.y
+  ) {
+    levelCompleted = true;
+    levelCompleteScreen.classList.remove("hidden");
   }
 
   // Respawn player if they fall into the conservatory pit
@@ -801,12 +855,63 @@ function drawRotor() {
   ctx.restore();
 }
 
+function drawCheckpointAndPortal() {
+  // Checkpoint lantern
+  ctx.save();
+  ctx.translate(checkpoint.x, checkpoint.y);
+  ctx.strokeStyle = "#6c8c7a";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -34);
+  ctx.stroke();
+
+  if (checkpoint.activated) {
+    const glow = ctx.createRadialGradient(0, -38, 2, 0, -38, 24);
+    glow.addColorStop(0, "rgba(168, 255, 180, 0.65)");
+    glow.addColorStop(1, "rgba(168, 255, 180, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, -38, 24, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = checkpoint.activated ? "#a8ff9e" : "#3a5446";
+  ctx.beginPath();
+  ctx.arc(0, -38, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Conservatory Exit Portal
+  ctx.save();
+  ctx.translate(exitPortal.x, exitPortal.y);
+  const open = rotor.synchronized;
+  ctx.strokeStyle = open ? "#a8ff9e" : "#4b6959";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(-exitPortal.w / 2, -exitPortal.h, exitPortal.w, exitPortal.h, [18, 18, 0, 0]);
+  ctx.stroke();
+
+  if (open) {
+    const portalGrad = ctx.createLinearGradient(0, -exitPortal.h, 0, 0);
+    portalGrad.addColorStop(0, "rgba(168, 255, 180, 0.55)");
+    portalGrad.addColorStop(1, "rgba(111, 214, 144, 0.2)");
+    ctx.fillStyle = portalGrad;
+    ctx.fill();
+  } else {
+    ctx.fillStyle = "rgba(25, 45, 36, 0.6)";
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function loop() {
   update();
   drawConservatoryBackground();
   drawElectricalFlow();
   drawRotor();
   drawPlatforms();
+  drawCheckpointAndPortal();
   drawCommutators();
   drawPlayer();
   requestAnimationFrame(loop);
