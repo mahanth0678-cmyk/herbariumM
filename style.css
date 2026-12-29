@@ -95,6 +95,44 @@ kbd {
   color: #f3faf4;
 }
 
+/* Success Banner */
+#success-banner {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+#success-banner.hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(10px);
+}
+
+.success-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(16, 38, 28, 0.88);
+  border: 1px solid rgba(158, 245, 184, 0.55);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 18px rgba(158, 245, 184, 0.2);
+  color: #e9fced;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.success-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #a8ff9e;
+  box-shadow: 0 0 10px #a8ff9e;
+}
+
 /* Title Screen */
 #title-screen {
   position: absolute;

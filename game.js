@@ -5,6 +5,7 @@ const titleScreen = document.getElementById("title-screen");
 const startBtn = document.getElementById("start-btn");
 const hud = document.getElementById("hud");
 const hudCircuit = document.getElementById("hud-circuit");
+const successBanner = document.getElementById("success-banner");
 
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
@@ -143,6 +144,9 @@ function toggleNearbyCommutator() {
   target.active = !target.active;
   const activeCount = commutators.filter((c) => c.active).length;
   hudCircuit.textContent = `${activeCount}/${commutators.length} Active`;
+
+  const allAligned = activeCount === commutators.length;
+  successBanner.classList.toggle("hidden", !allAligned);
 }
 
 function update() {
