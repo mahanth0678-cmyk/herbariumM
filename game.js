@@ -174,6 +174,20 @@ const commutators = [
     node: { x: 445, y: 215, label: "Canopy Lamp A" },
   },
   {
+    id: "lily-commutator",
+    label: "Lily Press",
+    x: 445,
+    y: 325,
+    active: false,
+    wire: [
+      { x: 445, y: 325 },
+      { x: 445, y: 265 },
+      { x: 502, y: 265 },
+      { x: 502, y: 191 },
+    ],
+    node: { x: 502, y: 265, label: "Canopy Relay" },
+  },
+  {
     id: "moss-commutator",
     label: "Moss Press",
     x: 705,
