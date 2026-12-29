@@ -73,11 +73,11 @@ const platforms = [
     dx: 0,
     dy: 0,
   },
-  // Unstable floor tiles (2-second countdown when stepped on)
+  // Unstable floor tiles (2-second countdown jumping challenge)
   {
-    x: 545,
-    y: 380,
-    w: 80,
+    x: 465,
+    y: 415,
+    w: 75,
     h: 16,
     type: "unstable",
     state: "idle", // "idle" | "counting" | "fallen"
@@ -87,9 +87,21 @@ const platforms = [
     dy: 0,
   },
   {
-    x: 635,
-    y: 380,
-    w: 80,
+    x: 555,
+    y: 375,
+    w: 75,
+    h: 16,
+    type: "unstable",
+    state: "idle",
+    timer: 2.0,
+    respawnTimer: 0,
+    dx: 0,
+    dy: 0,
+  },
+  {
+    x: 645,
+    y: 335,
+    w: 75,
     h: 16,
     type: "unstable",
     state: "idle",
