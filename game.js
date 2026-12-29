@@ -56,6 +56,16 @@ const motes = Array.from({ length: 34 }, () => ({
   alpha: 0.25 + Math.random() * 0.45,
 }));
 
+// Safe Areas (purified air zones) & Contaminated Zones (spore-heavy mist)
+const safeAreas = [
+  { x: 20, y: FLOOR_Y - 120, w: 120, h: 120, label: "Safe Zone" },
+  { x: 760, y: 290, w: 160, h: 90, label: "Purified" },
+];
+
+const contaminatedZones = [
+  { x: 455, y: 315, w: 270, h: 170, label: "Contaminated Zone" },
+];
+
 // Moving spore-drift contamination particles
 const spores = Array.from({ length: 16 }, () => ({
   x: Math.random() * WIDTH,
@@ -484,7 +494,7 @@ function update() {
     respawnPoint = { x: checkpoint.x - player.w / 2, y: checkpoint.y - player.h };
   }
 
-  // Spore collision detection & contamination meter
+  // Spore collision detection & zone-based contamination meter
   let hittingSpore = false;
   for (const s of spores) {
     if (Math.hypot(px - s.x, py - s.y) < s.r + 14) {
@@ -492,14 +502,23 @@ function update() {
       break;
     }
   }
-  if (hittingSpore) {
-    contamination = Math.min(100, contamination + 0.85);
+  const inSafeArea = safeAreas.some(
+    (z) => px > z.x && px < z.x + z.w && py > z.y && py < z.y + z.h
+  );
+  const inContaminatedZone = contaminatedZones.some(
+    (z) => px > z.x && px < z.x + z.w && py > z.y && py < z.y + z.h
+  );
+
+  if (hittingSpore || (inContaminatedZone && !inSafeArea)) {
+    const rate = hittingSpore ? 0.85 : 0.25;
+    contamination = Math.min(100, contamination + rate);
     sporeWarningTimer = 1.2;
     if (contamination >= 100) {
       respawnPlayer();
     }
   } else {
-    contamination = Math.max(0, contamination - 0.12);
+    const clearRate = inSafeArea ? 0.45 : 0.12;
+    contamination = Math.max(0, contamination - clearRate);
     if (sporeWarningTimer > 0) sporeWarningTimer = Math.max(0, sporeWarningTimer - dt);
   }
   updateContaminationUI();
@@ -957,6 +976,36 @@ function drawCheckpointAndPortal() {
   ctx.restore();
 }
 
+function drawZones() {
+  for (const z of safeAreas) {
+    ctx.save();
+    ctx.fillStyle = "rgba(120, 235, 165, 0.09)";
+    ctx.strokeStyle = "rgba(158, 245, 184, 0.28)";
+    ctx.setLineDash([5, 5]);
+    ctx.fillRect(z.x, z.y, z.w, z.h);
+    ctx.strokeRect(z.x, z.y, z.w, z.h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(175, 245, 195, 0.7)";
+    ctx.font = "600 10px Segoe UI, sans-serif";
+    ctx.fillText(z.label.toUpperCase(), z.x + 8, z.y + 14);
+    ctx.restore();
+  }
+
+  for (const z of contaminatedZones) {
+    ctx.save();
+    ctx.fillStyle = "rgba(210, 75, 155, 0.11)";
+    ctx.strokeStyle = "rgba(245, 130, 195, 0.3)";
+    ctx.setLineDash([6, 4]);
+    ctx.fillRect(z.x, z.y, z.w, z.h);
+    ctx.strokeRect(z.x, z.y, z.w, z.h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(247, 178, 217, 0.75)";
+    ctx.font = "600 10px Segoe UI, sans-serif";
+    ctx.fillText(z.label.toUpperCase(), z.x + 8, z.y + 14);
+    ctx.restore();
+  }
+}
+
 function drawSpores() {
   for (const s of spores) {
     const pulse = 0.75 + Math.sin(animTime * 4 + s.phase) * 0.25;
@@ -980,6 +1029,7 @@ function drawSpores() {
 function loop() {
   update();
   drawConservatoryBackground();
+  drawZones();
   drawElectricalFlow();
   drawRotor();
   drawPlatforms();
