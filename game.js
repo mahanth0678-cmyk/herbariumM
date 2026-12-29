@@ -34,8 +34,9 @@ const motes = Array.from({ length: 34 }, () => ({
 
 // Basic & moving platforms in the Botanical Training Room
 const platforms = [
-  // Main conservatory floor
-  { x: 0, y: FLOOR_Y, w: WIDTH, h: 56, type: "floor", dx: 0, dy: 0 },
+  // Main conservatory floor (split around a conservatory pit beneath the unstable tiles)
+  { x: 0, y: FLOOR_Y, w: 535, h: 56, type: "floor", dx: 0, dy: 0 },
+  { x: 725, y: FLOOR_Y, w: WIDTH - 725, h: 56, type: "floor", dx: 0, dy: 0 },
   // Elevated wrought-iron & glasshouse platforms
   { x: 110, y: 390, w: 170, h: 16, type: "iron", dx: 0, dy: 0 },
   { x: 350, y: 325, w: 190, h: 16, type: "iron", dx: 0, dy: 0 },
@@ -143,6 +144,29 @@ const rotor = {
   synchronized: false,
 };
 
+// Crumbling debris particles
+const debris = [];
+
+function spawnCrumbleDebris(x, y, w, count = 8) {
+  for (let i = 0; i < count; i++) {
+    debris.push({
+      x: x + Math.random() * w,
+      y: y + Math.random() * 10,
+      vx: (Math.random() - 0.5) * 2.2,
+      vy: 0.8 + Math.random() * 2.2,
+      size: 3 + Math.random() * 4,
+      alpha: 1,
+    });
+  }
+}
+
+function respawnPlayer() {
+  player.x = 72;
+  player.y = FLOOR_Y - player.h;
+  player.vx = 0;
+  player.vy = 0;
+  player.onGround = false;
+}
 // Player character
 const player = {
   x: 72,
@@ -266,10 +290,14 @@ function update() {
     } else if (p.type === "unstable") {
       if (p.state === "counting") {
         p.timer -= dt;
+        if (Math.random() < 0.25) {
+          spawnCrumbleDebris(p.x, p.y + p.h, p.w, 1);
+        }
         if (p.timer <= 0) {
           p.state = "fallen";
           p.timer = 0;
           p.respawnTimer = 3.5;
+          spawnCrumbleDebris(p.x, p.y, p.w, 12);
         }
       } else if (p.state === "fallen") {
         p.respawnTimer -= dt;
@@ -278,6 +306,18 @@ function update() {
           p.timer = 2.0;
         }
       }
+    }
+  }
+
+  // Update crumbling debris particles
+  for (let i = debris.length - 1; i >= 0; i--) {
+    const d = debris[i];
+    d.x += d.vx;
+    d.y += d.vy;
+    d.vy += 0.18;
+    d.alpha -= 0.025;
+    if (d.alpha <= 0 || d.y > HEIGHT) {
+      debris.splice(i, 1);
     }
   }
 
@@ -356,6 +396,11 @@ function update() {
     player.walkCycle += 0.22;
   } else {
     player.walkCycle = 0;
+  }
+
+  // Respawn player if they fall into the conservatory pit
+  if (player.y > HEIGHT + 20) {
+    respawnPlayer();
   }
 }
 
@@ -477,14 +522,24 @@ function drawPlatforms() {
         continue;
       }
 
-      const shakeX = p.state === "counting" ? Math.sin(animTime * 45) * 2.5 : 0;
+      const shakeX = p.state === "counting" ? Math.sin(animTime * 45) * (1.5 + (2.0 - p.timer) * 1.6) : 0;
       ctx.fillStyle = p.state === "counting" ? "#6b3830" : "#4a3f35";
       ctx.fillRect(p.x + shakeX, p.y, p.w, p.h);
 
       ctx.fillStyle = p.state === "counting" ? "#f28b66" : "#d8a86e";
       ctx.fillRect(p.x + shakeX, p.y, p.w, 4);
 
+      // Warning cracks when counting down
       if (p.state === "counting") {
+        ctx.strokeStyle = "#ffd1ba";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x + shakeX + p.w * 0.3, p.y);
+        ctx.lineTo(p.x + shakeX + p.w * 0.42, p.y + p.h);
+        ctx.moveTo(p.x + shakeX + p.w * 0.7, p.y);
+        ctx.lineTo(p.x + shakeX + p.w * 0.62, p.y + p.h);
+        ctx.stroke();
+
         ctx.fillStyle = "#ffe6d6";
         ctx.font = "700 11px Segoe UI, sans-serif";
         ctx.textAlign = "center";
@@ -502,6 +557,12 @@ function drawPlatforms() {
       ctx.lineWidth = 1.5;
       ctx.strokeRect(p.x, p.y, p.w, p.h);
     }
+  }
+
+  // Draw crumbling debris particles
+  for (const d of debris) {
+    ctx.fillStyle = `rgba(216, 168, 110, ${d.alpha})`;
+    ctx.fillRect(d.x, d.y, d.size, d.size);
   }
 }
 
