@@ -84,6 +84,7 @@ const rotor = {
   angle: 0,
   speed: 0.025,
   connected: false,
+  synchronized: false,
 };
 
 // Player character
@@ -175,13 +176,26 @@ function update() {
   }
 
   // Update rotating mechanical rotor
-  rotor.angle = (rotor.angle + rotor.speed) % (Math.PI * 2);
+  if (!rotor.synchronized) {
+    rotor.angle = (rotor.angle + rotor.speed) % (Math.PI * 2);
+  }
   // Rotor aligns horizontally near 0 or PI radians
   const modAngle = rotor.angle % Math.PI;
   const isRotorAligned = modAngle < 0.42 || modAngle > Math.PI - 0.42;
   const allCommutatorsActive = commutators.every((c) => c.active);
   rotor.connected = allCommutatorsActive && isRotorAligned;
-  successBanner.classList.toggle("hidden", !rotor.connected);
+
+  if (rotor.connected && !rotor.synchronized) {
+    rotor.synchronized = true;
+    rotor.angle = 0; // Lock cleanly into horizontal alignment
+    hudCircuit.textContent = "Synchronized";
+  } else if (!allCommutatorsActive && rotor.synchronized) {
+    rotor.synchronized = false;
+    const activeCount = commutators.filter((c) => c.active).length;
+    hudCircuit.textContent = `${activeCount}/${commutators.length} Active`;
+  }
+
+  successBanner.classList.toggle("hidden", !rotor.synchronized);
 
   if (!gameStarted) return;
 
