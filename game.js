@@ -12,6 +12,7 @@ const successBanner = document.getElementById("success-banner");
 const successText = document.getElementById("success-text");
 const levelCompleteScreen = document.getElementById("level-complete");
 const replayBtn = document.getElementById("replay-btn");
+const restartBtn = document.getElementById("restart-btn");
 
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
@@ -280,6 +281,12 @@ function resetLevel() {
 }
 
 replayBtn.addEventListener("click", resetLevel);
+restartBtn.addEventListener("click", () => {
+  resetLevel();
+  gameStarted = false;
+  hud.classList.add("hidden");
+  titleScreen.classList.remove("hidden");
+});
 // Player character
 const player = {
   x: 72,

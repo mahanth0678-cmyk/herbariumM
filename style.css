@@ -252,7 +252,8 @@ kbd {
 }
 
 #start-btn,
-#replay-btn {
+#replay-btn,
+#restart-btn {
   appearance: none;
   border: none;
   cursor: pointer;
@@ -274,6 +275,34 @@ kbd {
   filter: brightness(1.05);
 }
 
-#start-btn:active {
+#start-btn:active,
+#replay-btn:active,
+#restart-btn:active {
   transform: translateY(0);
+}
+
+.victory-stats {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(168, 220, 182, 0.1);
+  border: 1px solid rgba(168, 220, 182, 0.22);
+  font-size: 13px;
+  color: #cde6d3;
+}
+
+.victory-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #eefaf0 !important;
+  border: 1px solid rgba(168, 220, 182, 0.35) !important;
+  box-shadow: none !important;
 }
