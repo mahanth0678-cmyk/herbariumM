@@ -76,6 +76,16 @@ const commutators = [
   },
 ];
 
+// Rotating mechanical rotor for rotor-based electrical connections
+const rotor = {
+  x: 502,
+  y: 165,
+  radius: 26,
+  angle: 0,
+  speed: 0.025,
+  connected: false,
+};
+
 // Player character
 const player = {
   x: 72,
@@ -163,6 +173,15 @@ function update() {
     if (m.x < 0) m.x = WIDTH;
     if (m.x > WIDTH) m.x = 0;
   }
+
+  // Update rotating mechanical rotor
+  rotor.angle = (rotor.angle + rotor.speed) % (Math.PI * 2);
+  // Rotor aligns horizontally near 0 or PI radians
+  const modAngle = rotor.angle % Math.PI;
+  const isRotorAligned = modAngle < 0.42 || modAngle > Math.PI - 0.42;
+  const allCommutatorsActive = commutators.every((c) => c.active);
+  rotor.connected = allCommutatorsActive && isRotorAligned;
+  successBanner.classList.toggle("hidden", !rotor.connected);
 
   if (!gameStarted) return;
 
@@ -517,10 +536,63 @@ function drawCommutators() {
   }
 }
 
+function drawRotor() {
+  const { x, y, radius, angle, connected } = rotor;
+
+  ctx.save();
+  // Wire from Canopy Lamp A & B to Rotor terminals
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = commutators[0].active ? "#9ef5b8" : "#3a5446";
+  ctx.beginPath();
+  ctx.moveTo(445, 215);
+  ctx.lineTo(x - radius - 10, y);
+  ctx.stroke();
+
+  ctx.strokeStyle = commutators[1].active ? "#9ef5b8" : "#3a5446";
+  ctx.beginPath();
+  ctx.moveTo(560, 215);
+  ctx.lineTo(x + radius + 10, y);
+  ctx.stroke();
+
+  // Terminal contacts on left and right of rotor
+  for (const dir of [-1, 1]) {
+    ctx.fillStyle = connected ? "#d9ff9e" : "#517060";
+    ctx.beginPath();
+    ctx.arc(x + dir * (radius + 6), y, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Rotor housing ring
+  ctx.strokeStyle = connected ? "#a8ff9e" : "#6c8c7a";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Rotating conductive arm
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.strokeStyle = connected ? "#f4f7a1" : "#d8b26e";
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-radius + 4, 0);
+  ctx.lineTo(radius - 4, 0);
+  ctx.stroke();
+
+  // Center brass hub
+  ctx.fillStyle = connected ? "#d9ff9e" : "#8c7448";
+  ctx.beginPath();
+  ctx.arc(0, 0, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function loop() {
   update();
   drawConservatoryBackground();
   drawElectricalFlow();
+  drawRotor();
   drawPlatforms();
   drawCommutators();
   drawPlayer();
