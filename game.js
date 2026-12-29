@@ -4,6 +4,7 @@ const ctx = canvas.getContext("2d");
 const titleScreen = document.getElementById("title-screen");
 const startBtn = document.getElementById("start-btn");
 const hud = document.getElementById("hud");
+const hudCircuit = document.getElementById("hud-circuit");
 
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
@@ -39,6 +40,39 @@ const platforms = [
   { x: 350, y: 325, w: 190, h: 16, type: "iron" },
   { x: 615, y: 265, w: 180, h: 16, type: "iron" },
   { x: 740, y: 380, w: 150, h: 16, type: "iron" },
+];
+
+// Pressed Flora Commutator Switches & their electrical conduit paths
+const commutators = [
+  {
+    id: "fern-commutator",
+    label: "Fern Press",
+    x: 195,
+    y: 390,
+    active: false,
+    // Conduit path from switch to conservatory grow-lamp node
+    wire: [
+      { x: 195, y: 390 },
+      { x: 195, y: 425 },
+      { x: 310, y: 425 },
+      { x: 310, y: 215 },
+      { x: 445, y: 215 },
+    ],
+    node: { x: 445, y: 215, label: "Canopy Lamp A" },
+  },
+  {
+    id: "moss-commutator",
+    label: "Moss Press",
+    x: 705,
+    y: 265,
+    active: false,
+    wire: [
+      { x: 705, y: 265 },
+      { x: 705, y: 215 },
+      { x: 560, y: 215 },
+    ],
+    node: { x: 560, y: 215, label: "Canopy Lamp B" },
+  },
 ];
 
 // Player character
@@ -80,6 +114,9 @@ window.addEventListener("keydown", (e) => {
     keys.jump = true;
     if (!gameStarted && e.code === "Space") startGame();
   }
+  if ((e.code === "KeyE" || e.code === "Enter") && gameStarted) {
+    toggleNearbyCommutator();
+  }
 });
 
 window.addEventListener("keyup", (e) => {
@@ -89,6 +126,24 @@ window.addEventListener("keyup", (e) => {
     keys.jump = false;
   }
 });
+
+function getNearbyCommutator() {
+  const px = player.x + player.w / 2;
+  const py = player.y + player.h / 2;
+  for (const c of commutators) {
+    const dist = Math.hypot(px - c.x, py - (c.y - 18));
+    if (dist < 46) return c;
+  }
+  return null;
+}
+
+function toggleNearbyCommutator() {
+  const target = getNearbyCommutator();
+  if (!target) return;
+  target.active = !target.active;
+  const activeCount = commutators.filter((c) => c.active).length;
+  hudCircuit.textContent = `${activeCount}/${commutators.length} Active`;
+}
 
 function update() {
   animTime += 0.016;
@@ -349,10 +404,121 @@ function drawPlayer() {
   ctx.restore();
 }
 
+function drawElectricalFlow() {
+  for (const c of commutators) {
+    // Draw conduit wire
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = c.active ? "rgba(116, 232, 160, 0.38)" : "rgba(70, 96, 82, 0.55)";
+    ctx.beginPath();
+    c.wire.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.stroke();
+
+    // Inner copper/emerald filament
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = c.active ? "#9ef5b8" : "#3a5446";
+    ctx.stroke();
+
+    // Animated electrical pulses when commutator is ON
+    if (c.active) {
+      ctx.setLineDash([8, 16]);
+      ctx.lineDashOffset = -animTime * 90;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#f4f7a1";
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+
+    // Draw connected conservatory canopy lamp node
+    const n = c.node;
+    ctx.save();
+    if (c.active) {
+      const glow = ctx.createRadialGradient(n.x, n.y, 4, n.x, n.y, 52);
+      glow.addColorStop(0, "rgba(210, 255, 165, 0.55)");
+      glow.addColorStop(1, "rgba(110, 220, 150, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 52, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = c.active ? "#d9ff9e" : "#2d4539";
+    ctx.strokeStyle = c.active ? "#9ef5b8" : "#517060";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawCommutators() {
+  const nearby = gameStarted ? getNearbyCommutator() : null;
+
+  for (const c of commutators) {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+
+    // Brass/iron pedestal base
+    ctx.fillStyle = "#3a4f44";
+    ctx.fillRect(-16, -8, 32, 8);
+
+    // Glass specimen housing
+    ctx.fillStyle = c.active ? "rgba(155, 245, 185, 0.28)" : "rgba(140, 185, 160, 0.14)";
+    ctx.strokeStyle = c.active ? "#9ef5b8" : "#709682";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-12, -32, 24, 24, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Pressed flora leaf inside the commutator
+    ctx.fillStyle = c.active ? "#c8ff94" : "#5b8a6c";
+    ctx.beginPath();
+    ctx.ellipse(0, -20, 5, 9, c.active ? 0.25 : -0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Contact lever arm
+    ctx.strokeStyle = "#d8b26e";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(c.active ? 10 : -10, -26);
+    ctx.stroke();
+
+    // Interaction prompt when player is nearby
+    if (nearby === c) {
+      ctx.fillStyle = "rgba(12, 24, 18, 0.85)";
+      ctx.strokeStyle = "rgba(158, 245, 184, 0.55)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-48, -62, 96, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#eefaf0";
+      ctx.font = "600 11px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`[E] ${c.active ? "Turn OFF" : "Turn ON"}`, 0, -47);
+    }
+
+    ctx.restore();
+  }
+}
+
 function loop() {
   update();
   drawConservatoryBackground();
+  drawElectricalFlow();
   drawPlatforms();
+  drawCommutators();
   drawPlayer();
   requestAnimationFrame(loop);
 }
