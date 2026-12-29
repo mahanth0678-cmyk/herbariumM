@@ -32,15 +32,46 @@ const motes = Array.from({ length: 34 }, () => ({
   alpha: 0.25 + Math.random() * 0.45,
 }));
 
-// Basic platforms in the Botanical Training Room
+// Basic & moving platforms in the Botanical Training Room
 const platforms = [
   // Main conservatory floor
-  { x: 0, y: FLOOR_Y, w: WIDTH, h: 56, type: "floor" },
+  { x: 0, y: FLOOR_Y, w: WIDTH, h: 56, type: "floor", dx: 0, dy: 0 },
   // Elevated wrought-iron & glasshouse platforms
-  { x: 110, y: 390, w: 170, h: 16, type: "iron" },
-  { x: 350, y: 325, w: 190, h: 16, type: "iron" },
-  { x: 615, y: 265, w: 180, h: 16, type: "iron" },
-  { x: 740, y: 380, w: 150, h: 16, type: "iron" },
+  { x: 110, y: 390, w: 170, h: 16, type: "iron", dx: 0, dy: 0 },
+  { x: 350, y: 325, w: 190, h: 16, type: "iron", dx: 0, dy: 0 },
+  { x: 615, y: 265, w: 180, h: 16, type: "iron", dx: 0, dy: 0 },
+  { x: 740, y: 380, w: 150, h: 16, type: "iron", dx: 0, dy: 0 },
+  // Moving botanical lift platforms
+  {
+    x: 260,
+    y: 230,
+    w: 115,
+    h: 16,
+    type: "moving",
+    baseX: 260,
+    baseY: 230,
+    rangeX: 95,
+    rangeY: 0,
+    speed: 1.4,
+    phase: 0,
+    dx: 0,
+    dy: 0,
+  },
+  {
+    x: 825,
+    y: 300,
+    w: 100,
+    h: 16,
+    type: "moving",
+    baseX: 825,
+    baseY: 300,
+    rangeX: 0,
+    rangeY: 65,
+    speed: 1.3,
+    phase: 1.2,
+    dx: 0,
+    dy: 0,
+  },
 ];
 
 // Pressed Flora Commutator Switches & their electrical conduit paths
@@ -197,6 +228,17 @@ function update() {
 
   successBanner.classList.toggle("hidden", !rotor.synchronized);
 
+  // Update moving platforms
+  for (const p of platforms) {
+    if (p.type !== "moving") continue;
+    const prevX = p.x;
+    const prevY = p.y;
+    p.x = p.baseX + Math.sin(animTime * p.speed + p.phase) * p.rangeX;
+    p.y = p.baseY + Math.sin(animTime * p.speed + p.phase) * p.rangeY;
+    p.dx = p.x - prevX;
+    p.dy = p.y - prevY;
+  }
+
   if (!gameStarted) return;
 
   // Horizontal movement (left & right)
@@ -253,10 +295,12 @@ function update() {
     const withinX = player.x + player.w > p.x + 4 && player.x < p.x + p.w - 4;
     if (!withinX) continue;
 
-    if (player.vy >= 0 && prevBottom <= p.y + 6 && player.y + player.h >= p.y) {
+    if (player.vy >= 0 && prevBottom <= p.y + 8 + Math.max(0, p.dy) && player.y + player.h >= p.y) {
       player.y = p.y - player.h;
       player.vy = 0;
       player.onGround = true;
+      // Carry player with moving platform
+      player.x += p.dx;
     }
   }
 
@@ -364,6 +408,17 @@ function drawPlatforms() {
       // Mossy top trim
       ctx.fillStyle = "#5aa874";
       ctx.fillRect(p.x, p.y, p.w, 4);
+    } else if (p.type === "moving") {
+      // Moving botanical lift platform
+      ctx.fillStyle = "#2b4d3e";
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+
+      ctx.fillStyle = "#a8f0b8";
+      ctx.fillRect(p.x, p.y, p.w, 4);
+
+      ctx.strokeStyle = "rgba(195, 245, 205, 0.5)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
     } else {
       // Wrought-iron botanical platform
       ctx.fillStyle = "#223b30";
