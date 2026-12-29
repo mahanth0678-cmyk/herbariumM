@@ -84,6 +84,7 @@ const platforms = [
   { x: 110, y: 390, w: 170, h: 16, type: "iron", dx: 0, dy: 0 },
   { x: 350, y: 325, w: 190, h: 16, type: "iron", dx: 0, dy: 0 },
   { x: 615, y: 265, w: 180, h: 16, type: "iron", dx: 0, dy: 0 },
+  { x: 420, y: 205, w: 150, h: 14, type: "iron", dx: 0, dy: 0 },
   { x: 740, y: 380, w: 150, h: 16, type: "iron", dx: 0, dy: 0 },
   // Moving botanical lift platforms
   {
@@ -202,16 +203,27 @@ const commutators = [
   },
 ];
 
-// Rotating mechanical rotor for rotor-based electrical connections
-const rotor = {
-  x: 502,
-  y: 165,
-  radius: 26,
-  angle: 0,
-  speed: 0.025,
-  connected: false,
-  synchronized: false,
-};
+// Multiple rotating mechanical rotors/motors for rotor-based electrical connections
+const rotors = [
+  {
+    x: 502,
+    y: 165,
+    radius: 26,
+    angle: 0,
+    speed: 0.025,
+    connected: false,
+    synchronized: false,
+  },
+  {
+    x: 705,
+    y: 165,
+    radius: 22,
+    angle: Math.PI / 2,
+    speed: -0.032,
+    connected: false,
+    synchronized: false,
+  },
+];
 
 // Crumbling debris particles
 const debris = [];
@@ -253,8 +265,10 @@ function resetLevel() {
   checkpoint.activated = false;
   respawnPoint = { x: 72, y: FLOOR_Y - player.h };
   for (const c of commutators) c.active = false;
-  rotor.synchronized = false;
-  rotor.connected = false;
+  for (const r of rotors) {
+    r.synchronized = false;
+    r.connected = false;
+  }
   hudCircuit.textContent = `0/${commutators.length} Active`;
   successBanner.classList.add("hidden");
   respawnPlayer();
@@ -349,27 +363,32 @@ function update() {
     if (m.x > WIDTH) m.x = 0;
   }
 
-  // Update rotating mechanical rotor
-  if (!rotor.synchronized) {
-    rotor.angle = (rotor.angle + rotor.speed) % (Math.PI * 2);
-  }
-  // Rotor aligns horizontally near 0 or PI radians
-  const modAngle = rotor.angle % Math.PI;
-  const isRotorAligned = modAngle < 0.42 || modAngle > Math.PI - 0.42;
+  // Update multiple rotating mechanical rotors/motors
   const allCommutatorsActive = commutators.every((c) => c.active);
-  rotor.connected = allCommutatorsActive && isRotorAligned;
+  for (const r of rotors) {
+    if (!r.synchronized) {
+      r.angle = (r.angle + r.speed) % (Math.PI * 2);
+    }
+    const modAngle = Math.abs(r.angle) % Math.PI;
+    const isRotorAligned = modAngle < 0.42 || modAngle > Math.PI - 0.42;
+    r.connected = allCommutatorsActive && isRotorAligned;
 
-  if (rotor.connected && !rotor.synchronized) {
-    rotor.synchronized = true;
-    rotor.angle = 0; // Lock cleanly into horizontal alignment
+    if (r.connected && !r.synchronized) {
+      r.synchronized = true;
+      r.angle = 0;
+    } else if (!allCommutatorsActive && r.synchronized) {
+      r.synchronized = false;
+    }
+  }
+
+  const allRotorsSynced = rotors.every((r) => r.synchronized);
+  if (allRotorsSynced) {
     hudCircuit.textContent = "Synchronized";
-  } else if (!allCommutatorsActive && rotor.synchronized) {
-    rotor.synchronized = false;
+  } else if (!allCommutatorsActive) {
     const activeCount = commutators.filter((c) => c.active).length;
     hudCircuit.textContent = `${activeCount}/${commutators.length} Active`;
   }
-
-  successBanner.classList.toggle("hidden", !rotor.synchronized);
+  successBanner.classList.toggle("hidden", !allRotorsSynced);
 
   // Update moving spore-drift contamination
   for (const s of spores) {
@@ -537,9 +556,9 @@ function update() {
   }
   updateContaminationUI();
 
-  // Level completion check (requires rotor synchronized + stepping into exit portal)
+  // Level completion check (requires all rotors synchronized + stepping into exit portal)
   if (
-    rotor.synchronized &&
+    rotors.every((r) => r.synchronized) &&
     px > exitPortal.x - exitPortal.w / 2 &&
     px < exitPortal.x + exitPortal.w / 2 &&
     py > exitPortal.y - exitPortal.h &&
@@ -889,55 +908,61 @@ function drawCommutators() {
 }
 
 function drawRotor() {
-  const { x, y, radius, angle, connected } = rotor;
-
+  // Wire from Canopy Lamp A & B to Rotors
   ctx.save();
-  // Wire from Canopy Lamp A & B to Rotor terminals
   ctx.lineWidth = 3;
   ctx.strokeStyle = commutators[0].active ? "#9ef5b8" : "#3a5446";
   ctx.beginPath();
   ctx.moveTo(445, 215);
-  ctx.lineTo(x - radius - 10, y);
+  ctx.lineTo(rotors[0].x - rotors[0].radius - 10, rotors[0].y);
   ctx.stroke();
 
-  ctx.strokeStyle = commutators[1].active ? "#9ef5b8" : "#3a5446";
+  ctx.strokeStyle = commutators[2].active ? "#9ef5b8" : "#3a5446";
   ctx.beginPath();
   ctx.moveTo(560, 215);
-  ctx.lineTo(x + radius + 10, y);
+  ctx.lineTo(rotors[0].x + rotors[0].radius + 10, rotors[0].y);
+  ctx.moveTo(560, 215);
+  ctx.lineTo(rotors[1].x - rotors[1].radius - 10, rotors[1].y);
   ctx.stroke();
-
-  // Terminal contacts on left and right of rotor
-  for (const dir of [-1, 1]) {
-    ctx.fillStyle = connected ? "#d9ff9e" : "#517060";
-    ctx.beginPath();
-    ctx.arc(x + dir * (radius + 6), y, 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Rotor housing ring
-  ctx.strokeStyle = connected ? "#a8ff9e" : "#6c8c7a";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Rotating conductive arm
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  ctx.strokeStyle = connected ? "#f4f7a1" : "#d8b26e";
-  ctx.lineWidth = 5;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(-radius + 4, 0);
-  ctx.lineTo(radius - 4, 0);
-  ctx.stroke();
-
-  // Center brass hub
-  ctx.fillStyle = connected ? "#d9ff9e" : "#8c7448";
-  ctx.beginPath();
-  ctx.arc(0, 0, 7, 0, Math.PI * 2);
-  ctx.fill();
   ctx.restore();
+
+  for (const r of rotors) {
+    const { x, y, radius, angle, connected } = r;
+    ctx.save();
+
+    // Terminal contacts on left and right of rotor
+    for (const dir of [-1, 1]) {
+      ctx.fillStyle = connected ? "#d9ff9e" : "#517060";
+      ctx.beginPath();
+      ctx.arc(x + dir * (radius + 6), y, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Rotor housing ring
+    ctx.strokeStyle = connected ? "#a8ff9e" : "#6c8c7a";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Rotating conductive arm
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.strokeStyle = connected ? "#f4f7a1" : "#d8b26e";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-radius + 4, 0);
+    ctx.lineTo(radius - 4, 0);
+    ctx.stroke();
+
+    // Center brass hub
+    ctx.fillStyle = connected ? "#d9ff9e" : "#8c7448";
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 function drawCheckpointAndPortal() {
@@ -970,7 +995,7 @@ function drawCheckpointAndPortal() {
   // Conservatory Exit Portal
   ctx.save();
   ctx.translate(exitPortal.x, exitPortal.y);
-  const open = rotor.synchronized;
+  const open = rotors.every((r) => r.synchronized);
   ctx.strokeStyle = open ? "#a8ff9e" : "#4b6959";
   ctx.lineWidth = 3;
   ctx.beginPath();
