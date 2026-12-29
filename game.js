@@ -49,8 +49,12 @@ const player = {
   h: 46,
   vx: 0,
   vy: 0,
-  speed: 4.1,
-  jumpForce: -11.8,
+  speed: 4.3,
+  accel: 0.65,
+  friction: 0.78,
+  jumpForce: -12.2,
+  coyoteFrames: 0,
+  jumpBufferFrames: 0,
   onGround: false,
   facing: 1,
   walkCycle: 0,
@@ -66,9 +70,13 @@ function startGame() {
 startBtn.addEventListener("click", startGame);
 
 window.addEventListener("keydown", (e) => {
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) {
+    e.preventDefault();
+  }
   if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
   if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
   if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") {
+    if (!keys.jump) player.jumpBufferFrames = 7;
     keys.jump = true;
     if (!gameStarted && e.code === "Space") startGame();
   }
@@ -99,22 +107,40 @@ function update() {
 
   if (!gameStarted) return;
 
-  // Horizontal movement
+  // Horizontal movement (left & right)
   if (keys.left && !keys.right) {
-    player.vx = -player.speed;
+    player.vx = Math.max(player.vx - player.accel, -player.speed);
     player.facing = -1;
   } else if (keys.right && !keys.left) {
-    player.vx = player.speed;
+    player.vx = Math.min(player.vx + player.accel, player.speed);
     player.facing = 1;
   } else {
-    player.vx *= 0.72;
+    player.vx *= player.friction;
     if (Math.abs(player.vx) < 0.1) player.vx = 0;
   }
 
+  // Coyote time & jump buffering
+  if (player.onGround) {
+    player.coyoteFrames = 6;
+  } else if (player.coyoteFrames > 0) {
+    player.coyoteFrames--;
+  }
+
+  if (player.jumpBufferFrames > 0) {
+    player.jumpBufferFrames--;
+  }
+
   // Jump
-  if (keys.jump && player.onGround) {
+  if (player.jumpBufferFrames > 0 && player.coyoteFrames > 0) {
     player.vy = player.jumpForce;
     player.onGround = false;
+    player.coyoteFrames = 0;
+    player.jumpBufferFrames = 0;
+  }
+
+  // Variable jump height when key is released early
+  if (!keys.jump && player.vy < -4) {
+    player.vy *= 0.65;
   }
 
   // Gravity
