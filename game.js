@@ -51,6 +51,15 @@ const motes = Array.from({ length: 34 }, () => ({
   alpha: 0.25 + Math.random() * 0.45,
 }));
 
+// Moving spore-drift contamination particles
+const spores = Array.from({ length: 16 }, () => ({
+  x: Math.random() * WIDTH,
+  y: 90 + Math.random() * (FLOOR_Y - 130),
+  r: 3.5 + Math.random() * 3.5,
+  vx: (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.55),
+  phase: Math.random() * Math.PI * 2,
+}));
+
 // Basic & moving platforms in the Botanical Training Room
 const platforms = [
   // Main conservatory floor (split around a conservatory pit beneath the unstable tiles)
@@ -322,6 +331,14 @@ function update() {
   }
 
   successBanner.classList.toggle("hidden", !rotor.synchronized);
+
+  // Update moving spore-drift contamination
+  for (const s of spores) {
+    s.x += s.vx;
+    s.y += Math.sin(animTime * 2.2 + s.phase) * 0.45;
+    if (s.x < -12) s.x = WIDTH + 12;
+    if (s.x > WIDTH + 12) s.x = -12;
+  }
 
   // Update moving platforms & unstable floor tiles
   const dt = 1 / 60;
@@ -905,6 +922,26 @@ function drawCheckpointAndPortal() {
   ctx.restore();
 }
 
+function drawSpores() {
+  for (const s of spores) {
+    const pulse = 0.75 + Math.sin(animTime * 4 + s.phase) * 0.25;
+    ctx.save();
+    const glow = ctx.createRadialGradient(s.x, s.y, 1, s.x, s.y, s.r * 3.2);
+    glow.addColorStop(0, `rgba(245, 130, 195, ${0.55 * pulse})`);
+    glow.addColorStop(1, "rgba(180, 70, 150, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r * 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#f7b2d9";
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 function loop() {
   update();
   drawConservatoryBackground();
@@ -914,6 +951,7 @@ function loop() {
   drawCheckpointAndPortal();
   drawCommutators();
   drawPlayer();
+  drawSpores();
   requestAnimationFrame(loop);
 }
 
